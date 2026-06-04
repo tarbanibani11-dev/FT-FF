@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FF Tournament Manager</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --bg:#0a0a0a; --card:#141414; --input:#1a1a1a; --border:#2a2a2a;
+  --gold:#d4af37; --gold2:#b8960c; --text:#e0e0e0; --text2:#888; --red:#c0392b;
+}
+body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); font-size:14px; line-height:1.4; }
+.container { max-width:1200px; margin:0 auto; padding:10px; }
+header { text-align:center; padding:12px 0; border-bottom:2px solid var(--gold); margin-bottom:12px; }
+header h1 { font-size:18px; color:var(--gold); letter-spacing:1px; text-transform:uppercase; }
+header p { font-size:11px; color:var(--text2); margin-top:2px; }
+
+.tabs { display:flex; gap:4px; margin-bottom:12px; overflow-x:auto; }
+.tab { flex:1; min-width:80px; background:var(--card); border:1px solid var(--border); color:var(--text2); padding:10px; text-align:center; font-size:12px; font-weight:600; cursor:pointer; text-transform:uppercase; border-radius:4px; }
+.tab.active { background:var(--gold); color:#000; border-color:var(--gold); }
+
+.panel { display:none; }
+.panel.active { display:block; }
+
+.section-title { font-size:13px; color:var(--gold); margin-bottom:8px; text-transform:uppercase; font-weight:600; display:flex; align-items:center; gap:6px; }
+.section-title::before { content:""; display:inline-block; width:4px; height:14px; background:var(--gold); border-radius:2px; }
+
+.team-grid { display:grid; grid-template-columns:1fr; gap:6px; }
+@media(min-width:480px){ .team-grid { grid-template-columns:1fr 1fr; } }
+@media(min-width:768px){ .team-grid { grid-template-columns:1fr 1fr 1fr; } }
+
+.team-card { background:var(--card); border:1px solid var(--border); border-radius:6px; padding:8px; }
+.team-card .num { display:inline-block; width:22px; height:22px; background:var(--gold); color:#000; font-size:11px; font-weight:700; text-align:center; line-height:22px; border-radius:3px; margin-right:6px; }
+.team-card input.name { background:var(--input); border:1px solid var(--border); color:var(--text); padding:6px 8px; font-size:13px; border-radius:4px; width:calc(100% - 32px); outline:none; }
+.team-card input.name:focus { border-color:var(--gold); }
+.team-card .row { display:flex; gap:6px; margin-top:6px; }
+.team-card .field { flex:1; }
+.team-card .field label { display:block; font-size:10px; color:var(--text2); margin-bottom:2px; text-transform:uppercase; }
+.team-card .field input[type="number"] { width:100%; background:var(--input); border:1px solid var(--border); color:var(--text); padding:6px; font-size:14px; border-radius:4px; text-align:center; outline:none; -moz-appearance:textfield; }
+.team-card .field input[type="number"]::-webkit-outer-spin-button,
+.team-card .field input[type="number"]::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+.team-card .field input[type="number"]:focus { border-color:var(--gold); }
+.team-card .pts { text-align:right; font-size:11px; color:var(--text2); margin-top:4px; }
+.team-card .pts span { color:var(--gold); font-weight:700; }
+
+.standings { margin-top:16px; }
+.standings-table { width:100%; border-collapse:collapse; font-size:13px; }
+.standings-table th { background:var(--gold); color:#000; padding:8px 6px; text-align:center; font-size:11px; text-transform:uppercase; position:sticky; top:0; }
+.standings-table td { padding:8px 6px; border-bottom:1px solid var(--border); text-align:center; }
+.standings-table td:first-child { font-weight:700; color:var(--gold); }
+.standings-table td:nth-child(2) { text-align:left; font-weight:600; }
+.standings-table tr:nth-child(1) td { background:rgba(212,175,55,0.1); }
+.standings-table tr:nth-child(2) td { background:rgba(212,175,55,0.05); }
+.standings-table tr:nth-child(3) td { background:rgba(212,175,55,0.03); }
+
+.actions { display:flex; gap:6px; flex-wrap:wrap; margin:16px 0; }
+.btn { background:var(--card); border:1px solid var(--border); color:var(--text); padding:8px 14px; font-size:12px; font-weight:600; border-radius:4px; cursor:pointer; text-transform:uppercase; display:flex; align-items:center; gap:6px; }
+.btn:hover { border-color:var(--gold); color:var(--gold); }
+.btn.gold { background:var(--gold); color:#000; border-color:var(--gold); }
+.btn.gold:hover { background:var(--gold2); border-color:var(--gold2); color:#000; }
+.btn.red { border-color:var(--red); color:var(--red); }
+.btn.red:hover { background:var(--red); color:#fff; }
+
+.footer { text-align:center; font-size:10px; color:var(--text2); padding:12px 0; border-top:1px solid var(--border); margin-top:12px; }
+
+.toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(100px); background:var(--gold); color:#000; padding:10px 20px; font-size:12px; font-weight:600; border-radius:4px; opacity:0; transition:all 0.3s; z-index:1000; }
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+input::placeholder { color:#444; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>FF Tournament Manager</h1>
+    <p>Penghitung Poin Turnamen Free Fire</p>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab(0)">Bermuda</div>
+    <div class="tab" onclick="switchTab(1)">Purgatory</div>
+    <div class="tab" onclick="switchTab(2)">Kalahari</div>
+    <div class="tab" onclick="switchTab(3)">Klasemen</div>
+  </div>
+
+  <div id="panel-0" class="panel active"></div>
+  <div id="panel-1" class="panel"></div>
+  <div id="panel-2" class="panel"></div>
+  <div id="panel-3" class="panel standings">
+    <div class="section-title">Klasemen Akhir</div>
+    <div class="actions">
+      <button class="btn gold" onclick="copyStandings()">📋 Copy</button>
+      <button class="btn" onclick="exportTXT()">💾 Export TXT</button>
+      <button class="btn red" onclick="resetData()">🗑 Reset</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="standings-table" id="standings-table">
+        <thead>
+          <tr><th>Rank</th><th>Tim</th><th>Kill</th><th>Place</th><th>Total</th></tr>
+        </thead>
+        <tbody id="standings-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer">Offline Ready | Auto Save | RAM Friendly</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const MAPS = ['Bermuda','Purgatory','Kalahari'];
+const PLACE_POINTS = [0,12,9,8,7,6,5,4,3,2,1,0,0];
+const TEAM_COUNT = 12;
+
+let names = [];
+let maps = [[],[],[]];
+
+function init() {
+  const saved = localStorage.getItem('fftournament_v2');
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      names = parsed.names || [];
+      maps = parsed.maps || [[],[],[]];
+    } catch(e) {}
+  }
+  for (let i=0; i<TEAM_COUNT; i++) {
+    if (!names[i]) names[i] = 'Tim '+(i+1);
+  }
+  for (let m=0; m<3; m++) {
+    if (!maps[m]) maps[m] = [];
+    for (let i=0; i<TEAM_COUNT; i++) {
+      if (!maps[m][i]) maps[m][i] = { kill:0, place:12 };
+    }
+  }
+  buildPanels();
+  updateStandings();
+}
+
+function save() {
+  localStorage.setItem('fftournament_v2', JSON.stringify({ names, maps }));
+  updateStandings();
+}
+
+function buildPanels() {
+  for (let m=0; m<3; m++) {
+    const el = document.getElementById('panel-'+m);
+    let html = '<div class="section-title">'+MAPS[m]+'</div><div class="team-grid">';
+    for (let i=0; i<TEAM_COUNT; i++) {
+      const d = maps[m][i];
+      html += '<div class="team-card">' +
+        '<span class="num">'+(i+1)+'</span>' +
+        '<input class="name" type="text" value="'+esc(names[i])+'" onchange="setName('+i+',this.value)">' +
+        '<div class="row">' +
+          '<div class="field"><label>Kill</label><input type="number" min="0" value="'+d.kill+'" onchange="setKill('+m+','+i+',this.value)"></div>' +
+          '<div class="field"><label>Place</label><input type="number" min="1" max="12" value="'+d.place+'" onchange="setPlace('+m+','+i+',this.value)"></div>' +
+        '</div>' +
+        '<div class="pts">Kill: <span>'+d.kill+'</span> | Place: <span>'+PLACE_POINTS[d.place]+'</span> | Map: <span>'+(d.kill+PLACE_POINTS[d.place])+'</span></div>' +
+      '</div>';
+    }
+    html += '</div>';
+    el.innerHTML = html;
+  }
+}
+
+function esc(s) { return s.replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+function setName(i,v) {
+  names[i] = v.trim() || 'Tim '+(i+1);
+  save();
+  buildPanels();
+}
+function setKill(m,i,v) {
+  let k = parseInt(v)||0;
+  if(k<0) k=0;
+  maps[m][i].kill = k;
+  save();
+  buildPanels();
+}
+function setPlace(m,i,v) {
+  let p = parseInt(v)||12;
+  if(p<1) p=1;
+  if(p>12) p=12;
+  maps[m][i].place = p;
+  save();
+  buildPanels();
+}
+
+function getTotals() {
+  let totals = [];
+  for (let i=0; i<TEAM_COUNT; i++) {
+    let kill = 0, place = 0, total = 0;
+    for (let m=0; m<3; m++) {
+      let t = maps[m][i];
+      kill += t.kill;
+      place += PLACE_POINTS[t.place];
+      total += t.kill + PLACE_POINTS[t.place];
+    }
+    totals.push({ name: names[i], kill, place, total });
+  }
+  totals.sort((a,b) => {
+    if (b.total !== a.total) return b.total - a.total;
+    if (b.kill !== a.kill) return b.kill - a.kill;
+    return a.name.localeCompare(b.name);
+  });
+  return totals;
+}
+
+function updateStandings() {
+  const totals = getTotals();
+  let html = '';
+  for (let i=0; i<totals.length; i++) {
+    const t = totals[i];
+    html += '<tr><td>'+(i+1)+'</td><td>'+esc(t.name)+'</td><td>'+t.kill+'</td><td>'+t.place+'</td><td><b>'+t.total+'</b></td></tr>';
+  }
+  document.getElementById('standings-body').innerHTML = html;
+}
+
+function switchTab(n) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', i===n));
+  document.querySelectorAll('.panel').forEach((p,i) => p.classList.toggle('active', i===n));
+}
+
+function resetData() {
+  if (!confirm('Yakin reset semua data?')) return;
+  names = [];
+  maps = [[],[],[]];
+  for (let i=0; i<TEAM_COUNT; i++) names[i] = 'Tim '+(i+1);
+  for (let m=0; m<3; m++) {
+    maps[m] = [];
+    for (let i=0; i<TEAM_COUNT; i++) maps[m][i] = { kill:0, place:12 };
+  }
+  save();
+  buildPanels();
+  showToast('Data direset');
+}
+
+function copyStandings() {
+  const totals = getTotals();
+  let txt = 'KLASEMEN TURNAMEN FREE FIRE\n' + '='.repeat(35) + '\n\n';
+  txt += 'Rank | Tim                | Kill | Place | Total\n';
+  txt += '-'.repeat(55) + '\n';
+  for (let i=0; i<totals.length; i++) {
+    const t = totals[i];
+    txt += pad(i+1,4) + ' | ' + pad(t.name,18) + ' | ' + pad(t.kill,4) + ' | ' + pad(t.place,5) + ' | ' + pad(t.total,5) + '\n';
+  }
+  navigator.clipboard.writeText(txt).then(() => showToast('Klasemen disalin'));
+}
+
+function exportTXT() {
+  const totals = getTotals();
+  let txt = 'KLASEMEN TURNAMEN FREE FIRE\n' + '='.repeat(35) + '\n\n';
+  for (let m=0; m<3; m++) {
+    txt += 'MAP: '+MAPS[m]+'\n' + '-'.repeat(35) + '\n';
+    txt += 'Rank | Tim                | Kill | Place | Total\n';
+    let mapTeams = [];
+    for (let i=0; i<TEAM_COUNT; i++) {
+      let t = maps[m][i];
+      mapTeams.push({ name:names[i], kill:t.kill, place:PLACE_POINTS[t.place], total:t.kill+PLACE_POINTS[t.place] });
+    }
+    mapTeams.sort((a,b) => { if(b.total!==a.total) return b.total-a.total; if(b.kill!==a.kill) return b.kill-a.kill; return a.name.localeCompare(b.name); });
+    for (let i=0; i<mapTeams.length; i++) {
+      let t = mapTeams[i];
+      txt += pad(i+1,4) + ' | ' + pad(t.name,18) + ' | ' + pad(t.kill,4) + ' | ' + pad(t.place,5) + ' | ' + pad(t.total,5) + '\n';
+    }
+    txt += '\n';
+  }
+  txt += '\n' + '='.repeat(35) + '\n';
+  txt += 'KLASEMEN AKHIR\n';
+  txt += 'Rank | Tim                | Kill | Place | Total\n';
+  txt += '-'.repeat(55) + '\n';
+  for (let i=0; i<totals.length; i++) {
+    const t = totals[i];
+    txt += pad(i+1,4) + ' | ' + pad(t.name,18) + ' | ' + pad(t.kill,4) + ' | ' + pad(t.place,5) + ' | ' + pad(t.total,5) + '\n';
+  }
+  const blob = new Blob([txt], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'klasemen_ff.txt';
+  a.click();
+  showToast('File diexport');
+}
+
+function pad(s,n) { s = String(s); while(s.length<n) s += ' '; return s; }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+init();
+</script>
+</body>
+</html>
